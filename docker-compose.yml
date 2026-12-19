@@ -1,0 +1,50 @@
+# Vera: Mistral 5 Nano (mistralai/NemoChonk-Nano-95B-A7B-Preview) on vLLM, one RTX PRO 6000
+# Blackwell (SM120). Elena's twin sister: same model, same card, vLLM instead of SGLang.
+# Base: the vLLM recipe willyb23/NemoChonk-Nano-95B-RTX-PRO-6000-vLLM, built unchanged and
+# tagged nemochonk-recipe; build/ adds the local patches (README.md).
+services:
+  vera:
+    build: {context: ./build, dockerfile: Dockerfile}
+    image: vera:${TAG:-0.3}
+    container_name: vera
+    user: "${UID_GID:-1000:1000}"
+    runtime: nvidia
+    init: true
+    ipc: host
+    shm_size: 32g
+    ports: ["${BIND:-127.0.0.1}:${PORT:-8040}:8000"]
+    environment:
+      NVIDIA_VISIBLE_DEVICES: "${VERA_GPU:-0}"
+      CUDA_DEVICE_ORDER: PCI_BUS_ID
+      HF_HUB_OFFLINE: "1"
+      HOME: /cache/home
+      XDG_CACHE_HOME: /cache/xdg
+      VLLM_CACHE_ROOT: /cache/vllm
+      TRITON_CACHE_DIR: /cache/triton
+      FLASHINFER_WORKSPACE_BASE: /cache/flashinfer
+      CUDA_CACHE_PATH: /cache/nv
+      VLLM_ML5_GDP: ${VLLM_ML5_GDP:-mxfp8}
+      VLLM_SPARSE_INDEXER_MAX_LOGITS_MB: ${LOGITS_MB:-512}
+      # Patch switches (README.md): logits kernel 1/0, draft layer name (empty = off),
+      # fused top-k from this many keys (a huge value = off).
+      VLLM_M5_SM120_TRITON_LOGITS: ${VLLM_M5_SM120_TRITON_LOGITS:-1}
+      VLLM_M5_DRAFT_INDEXER_LAYER: ${VLLM_M5_DRAFT_INDEXER_LAYER-.layers.40.}
+      VLLM_M5_FUSED_TOPK_MIN_KEYS: ${FUSED_MIN_KEYS:-393216}
+      CTX: ${CTX:-1048576}
+      CHUNK: ${CHUNK:-16384}
+      PREFILL_GRAPH: ${PREFILL_GRAPH:-8192}
+      MAX_RUNNING: ${MAX_RUNNING:-32}
+      GPU_UTIL: ${GPU_UTIL:-0.90}
+      MOE_BACKEND: ${MOE_BACKEND:-b12x}
+      MTP_STEPS: ${MTP_STEPS:-2}
+      TOPK_BACKEND: ${TOPK_BACKEND:-}
+      PROFILE_DIR: ${PROFILE_DIR:-}
+      EXTRA_ARGS: ${EXTRA_ARGS:-}
+      SPEC_EXTRA: ${SPEC_EXTRA-"draft_sample_method":"probabilistic"}
+      DRAFT_HEAD_Q: ${DRAFT_HEAD_Q-nvfp4}
+    volumes:
+      - ${MODEL_DIR:-./model}:/model:ro
+      - ./cache:/cache
+      - ./config:/config:ro
+    entrypoint: ["bash", "/config/start.sh"]
+    restart: unless-stopped

@@ -1,0 +1,2 @@
+draft moe marlin :: SPEC_EXTRA="draft_sample_method":"probabilistic","moe_backend":"marlin" :: greedy per-position 0.640, 0.338, |0.643, 0.363, |0.628, 0.333, |
+baseline m5-0.3 ::  :: greedy per-position 0.628, 0.306, |0.660, 0.371, |0.646, 0.355, |

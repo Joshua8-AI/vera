@@ -1,0 +1,130 @@
+=== 2026-12-19 02:30 recipe-baseline (recipe flags, CTX 1M, chunk 8192, MTP2, b12x) ===
+KV: 3,370,704 tokens (fp8_ds_mla), startup ~180 s
+prefill: cold 32K: 16234 tok/s (2.0s) | cold 128K: 13938 tok/s (9.4s) | extend 8K@256K: 6752 tok/s (1.17s)
+prefill: cold 32K: 16282 tok/s (2.0s) | cold 128K: 13728 tok/s (9.6s) | extend 8K@256K: 6609 tok/s (1.19s)
+c= 1: aggregate 199.8, per-request decode 210.3, TTFT 48 ms
+c= 4: aggregate 486.0, per-request 133.3 | c= 8: aggregate 681.3 | c=16: 983.4 | c=32: 1454.6 (TTFT 163 ms)
+NIAH 256K: 23.1-25.3 s HIT x3 | 1.03M: 168.9-188.7 s HIT x3
+=== 2026-12-18 21:48:45 m5-0.1-sm120-logits :: TAG=m5-0.1
+startup 80s; GPU KV cache size: 3,372,020 tokens
+smoke: PASS
+c= 1: 24 req, 10525 out tok,   52.5s, aggregate   200.6 tok/s, per-request decode  212.2 tok/s, median TTFT    47 ms, accept_len None
+c= 4: 24 req, 10185 out tok,   20.0s, aggregate   508.6 tok/s, per-request decode  137.0 tok/s, median TTFT    74 ms, accept_len None
+prefill: cold 32K:   13822 tok/s (2.3s) | cold 128K:   15324 tok/s (8.6s) | extend 8K@256K:    9357 tok/s (0.84s)
+=== 2026-12-18 21:55:55 m5-0.1-topk-flashinfer :: TAG=m5-0.1 TOPK_BACKEND=flashinfer
+startup 70s; GPU KV cache size: 3,370,704 tokens
+smoke: PASS
+c= 1: 24 req, 10453 out tok,   52.5s, aggregate   199.1 tok/s, per-request decode  210.2 tok/s, median TTFT    48 ms, accept_len None
+c= 4: 24 req, 10469 out tok,   21.0s, aggregate   497.6 tok/s, per-request decode  135.8 tok/s, median TTFT    74 ms, accept_len None
+prefill: cold 32K:   16181 tok/s (2.0s) | cold 128K:   15220 tok/s (8.6s) | extend 8K@256K:    9305 tok/s (0.85s)
+prefill: cold 32K:   16102 tok/s (2.0s) | cold 128K:   15133 tok/s (8.7s) | extend 8K@256K:    9442 tok/s (0.83s)
+=== 2026-12-18 21:59:18 m5-0.1-topk-persistent :: TAG=m5-0.1 TOPK_BACKEND=persistent
+startup 60s; GPU KV cache size: 3,372,020 tokens
+smoke: PASS
+c= 1: 24 req, 10389 out tok,   51.6s, aggregate   201.4 tok/s, per-request decode  213.0 tok/s, median TTFT    49 ms, accept_len None
+c= 4: 24 req, 10216 out tok,   20.8s, aggregate   491.7 tok/s, per-request decode  135.2 tok/s, median TTFT    74 ms, accept_len None
+prefill: cold 32K:   16094 tok/s (2.0s) | cold 128K:   15140 tok/s (8.7s) | extend 8K@256K:    9235 tok/s (0.85s)
+prefill: cold 32K:   16074 tok/s (2.0s) | cold 128K:   15125 tok/s (8.7s) | extend 8K@256K:    9649 tok/s (0.82s)
+=== 2026-12-18 22:03:07 m5-0.1-mtp3 :: TAG=m5-0.1 MTP_STEPS=3
+startup 60s; GPU KV cache size: 3,303,357 tokens
+smoke: PASS
+c= 1: 24 req, 10405 out tok,   54.7s, aggregate   190.2 tok/s, per-request decode  201.7 tok/s, median TTFT    46 ms, accept_len None
+c= 4: 24 req, 10400 out tok,   22.9s, aggregate   455.1 tok/s, per-request decode  123.7 tok/s, median TTFT    81 ms, accept_len None
+prefill: cold 32K:   15700 tok/s (2.0s) | cold 128K:   14870 tok/s (8.9s) | extend 8K@256K:    9020 tok/s (0.87s)
+=== 2026-12-18 22:06:13 m5-0.1-chunk16k :: TAG=m5-0.1 CHUNK=16384
+startup 70s; GPU KV cache size: 2,444,484 tokens
+smoke: PASS
+c= 1: 24 req, 10181 out tok,   50.4s, aggregate   202.1 tok/s, per-request decode  212.5 tok/s, median TTFT    44 ms, accept_len None
+c= 4: 24 req, 10270 out tok,   20.5s, aggregate   501.5 tok/s, per-request decode  135.6 tok/s, median TTFT    75 ms, accept_len None
+prefill: cold 32K:   16643 tok/s (1.9s) | cold 128K:   15450 tok/s (8.5s) | extend 8K@256K:    9360 tok/s (0.84s)
+prefill: cold 32K:   16620 tok/s (1.9s) | cold 128K:   15483 tok/s (8.5s) | extend 8K@256K:    9644 tok/s (0.82s)
+=== 2026-12-18 22:14:49 m5-0.1-c16k-nohq :: TAG=m5-0.1 CHUNK=16384 DRAFT_HEAD_Q=
+startup 70s; GPU KV cache size: 2,520,792 tokens
+smoke: PASS
+c= 1: 24 req, 10545 out tok,   60.6s, aggregate   174.0 tok/s, per-request decode  183.1 tok/s, median TTFT    50 ms, accept_len None
+c=1 acceptance (per 10s log): 1.97 1.89 1.94 1.85 1.87 1.84 
+c= 4: 24 req, 10425 out tok,   23.3s, aggregate   447.8 tok/s, per-request decode  122.6 tok/s, median TTFT    79 ms, accept_len None
+prefill: cold 32K:   16596 tok/s (1.9s) | cold 128K:   15476 tok/s (8.5s) | extend 8K@256K:    9514 tok/s (0.83s)
+=== 2026-12-18 22:18:04 m5-0.1-c16k-prob :: TAG=m5-0.1 CHUNK=16384 SPEC_EXTRA="draft_sample_method":"probabilistic"
+startup 70s; GPU KV cache size: 2,433,959 tokens
+smoke: PASS
+c= 1: 24 req, 10129 out tok,   48.7s, aggregate   208.2 tok/s, per-request decode  217.8 tok/s, median TTFT    46 ms, accept_len None
+c=1 acceptance (per 10s log): 2.05 1.99 1.97 1.90 1.91 
+c= 4: 24 req, 10433 out tok,   20.3s, aggregate   513.3 tok/s, per-request decode  137.5 tok/s, median TTFT    74 ms, accept_len None
+prefill: cold 32K:   16614 tok/s (1.9s) | cold 128K:   15466 tok/s (8.5s) | extend 8K@256K:    9450 tok/s (0.83s)
+=== 2026-12-19 04:17:49 m5-0.1-logits2048 :: LOGITS_MB=2048
+startup 70s; GPU KV cache size: 2,469,481 tokens
+smoke: PASS
+c= 1: 24 req, 10450 out tok,   50.5s, aggregate   206.9 tok/s, per-request decode  216.2 tok/s, median TTFT    47 ms, accept_len None
+c=1 acceptance (per 10s log): 1.99 1.92 1.96 1.88 2.02 
+c= 4: 24 req, 10512 out tok,   20.7s, aggregate   508.6 tok/s, per-request decode  135.5 tok/s, median TTFT    75 ms, accept_len None
+prefill: cold 32K:   16778 tok/s (1.9s) | cold 128K:   15538 tok/s (8.5s) | extend 8K@256K:    9630 tok/s (0.82s)
+ 1000K depth 0.1: prompt  1034612 tok  TTFT   117.9s  prefill     8778 tok/s  total  118.3s  HIT  '6305-OTTER'
+ 1000K depth 0.5: prompt  1034612 tok  TTFT   117.7s  prefill     8793 tok/s  total  118.3s  HIT  '7468-ZEBRA'
+ 1000K depth 0.9: prompt  1034614 tok  TTFT   111.1s  prefill     9310 tok/s  total  111.8s  HIT  '2186-ZEBRA'
+=== 2026-12-19 04:26:40 m5-0.1-logits4096 :: LOGITS_MB=4096
+startup 70s; GPU KV cache size: 2,469,481 tokens
+smoke: PASS
+c= 1: 24 req, 10312 out tok,   49.2s, aggregate   209.4 tok/s, per-request decode  218.6 tok/s, median TTFT    47 ms, accept_len None
+c=1 acceptance (per 10s log): 1.94 1.92 1.98 1.91 1.99 
+c= 4: 24 req, 10289 out tok,   20.7s, aggregate   496.6 tok/s, per-request decode  136.7 tok/s, median TTFT    75 ms, accept_len None
+prefill: cold 32K:   16617 tok/s (1.9s) | cold 128K:   15383 tok/s (8.6s) | extend 8K@256K:    9500 tok/s (0.83s)
+ 1000K depth 0.1: prompt  1034612 tok  TTFT   116.8s  prefill     8861 tok/s  total  117.1s  HIT  '6305-OTTER'
+ 1000K depth 0.5: prompt  1034612 tok  TTFT   117.0s  prefill     8842 tok/s  total  117.6s  HIT  '7468-ZEBRA'
+ 1000K depth 0.9: prompt  1034614 tok  TTFT   110.5s  prefill     9363 tok/s  total  111.0s  HIT  '2186-ZEBRA'
+=== 2026-12-19 04:35:54 m5-0.2-draft-last-rows :: TAG=m5-0.2
+FAILED to start (exited)
+Traceback (most recent call last):
+UnboundLocalError: cannot access local variable 'logits' where it is not associated with a value
+Traceback (most recent call last):
+    raise RuntimeError(
+RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}
+=== 2026-12-19 04:37:12 m5-0.2-draft-last-rows :: TAG=m5-0.2
+startup 70s; GPU KV cache size: 2,433,959 tokens
+smoke: PASS
+c= 1: 24 req, 10321 out tok,   50.0s, aggregate   206.3 tok/s, per-request decode  215.3 tok/s, median TTFT    48 ms, accept_len None
+c=1 acceptance (per 10s log): 2.11 1.81 1.97 1.92 1.95 
+c= 4: 24 req, 10335 out tok,   20.4s, aggregate   505.4 tok/s, per-request decode  136.2 tok/s, median TTFT    74 ms, accept_len None
+prefill: cold 32K:   16790 tok/s (1.9s) | cold 128K:   15772 tok/s (8.3s) | extend 8K@256K:    9746 tok/s (0.81s)
+prefill: cold 32K:   16759 tok/s (1.9s) | cold 128K:   15720 tok/s (8.4s) | extend 8K@256K:    9698 tok/s (0.81s)
+ 1000K depth 0.1: prompt  1034612 tok  TTFT   111.9s  prefill     9242 tok/s  total  112.3s  HIT  '6305-OTTER'
+ 1000K depth 0.5: prompt  1034612 tok  TTFT   112.5s  prefill     9194 tok/s  total  113.2s  HIT  '7468-ZEBRA'
+ 1000K depth 0.9: prompt  1034614 tok  TTFT   105.8s  prefill     9777 tok/s  total  106.6s  HIT  '2186-ZEBRA'
+=== 2026-12-19 04:46:34 m5-0.2-c16k-graph8k :: TAG=m5-0.2 PREFILL_GRAPH=8192
+startup 70s; GPU KV cache size: 2,785,238 tokens
+smoke: PASS
+c= 1: 24 req, 10505 out tok,   51.0s, aggregate   206.1 tok/s, per-request decode  215.3 tok/s, median TTFT    46 ms, accept_len None
+c=1 acceptance (per 10s log): 2.17 1.88 1.92 1.89 1.93 1.91 
+c= 4: 24 req, 10396 out tok,   20.7s, aggregate   501.9 tok/s, per-request decode  137.2 tok/s, median TTFT    75 ms, accept_len None
+prefill: cold 32K:   16892 tok/s (1.9s) | cold 128K:   15872 tok/s (8.3s) | extend 8K@256K:    9918 tok/s (0.79s)
+prefill: cold 32K:   16906 tok/s (1.9s) | cold 128K:   15881 tok/s (8.3s) | extend 8K@256K:    9888 tok/s (0.80s)
+=== 2026-12-19 04:50:04 m5-0.2-c8k :: TAG=m5-0.2 CHUNK=8192
+startup 70s; GPU KV cache size: 3,360,179 tokens
+smoke: PASS
+c= 1: 24 req, 10412 out tok,   49.7s, aggregate   209.3 tok/s, per-request decode  217.4 tok/s, median TTFT    47 ms, accept_len None
+c=1 acceptance (per 10s log): 1.97 1.89 1.97 1.97 1.97 
+c= 4: 24 req, 10498 out tok,   20.6s, aggregate   510.6 tok/s, per-request decode  136.6 tok/s, median TTFT    76 ms, accept_len None
+prefill: cold 32K:   16292 tok/s (2.0s) | cold 128K:   15427 tok/s (8.5s) | extend 8K@256K:    9694 tok/s (0.81s)
+prefill: cold 32K:   16232 tok/s (2.0s) | cold 128K:   15384 tok/s (8.6s) | extend 8K@256K:    9931 tok/s (0.79s)
+=== 2026-12-19 04:59:26 m5-0.3-fused-topk :: TAG=m5-0.3
+startup 70s; GPU KV cache size: 2,785,238 tokens
+smoke: PASS
+c= 1: 24 req, 10379 out tok,   49.8s, aggregate   208.4 tok/s, per-request decode  218.2 tok/s, median TTFT    49 ms, accept_len None
+c=1 acceptance (per 10s log): 2.14 1.98 1.97 1.86 2.00 1.88 
+c= 4: 24 req, 10484 out tok,   20.4s, aggregate   513.4 tok/s, per-request decode  138.1 tok/s, median TTFT    77 ms, accept_len None
+prefill: cold 32K:   17035 tok/s (1.9s) | cold 128K:   15998 tok/s (8.2s) | extend 8K@256K:    9826 tok/s (0.80s)
+ 1000K depth 0.1: prompt  1034612 tok  TTFT   114.2s  prefill     9062 tok/s  total  114.6s  HIT  '6305-OTTER'
+ 1000K depth 0.5: prompt  1034612 tok  TTFT   107.8s  prefill     9594 tok/s  total  108.2s  HIT  '7468-ZEBRA'
+ 1000K depth 0.9: prompt  1034614 tok  TTFT   101.7s  prefill    10174 tok/s  total  102.1s  HIT  '2186-ZEBRA'
+FUSED_MIN_KEYS=99999999999: cold 1024919 tok: TTFT 108.1s = 9485 tok/s | power avg 296 W, SM clock avg 1593 MHz (min 1522), temp max 87 C
+FUSED_MIN_KEYS=393216: cold 1024919 tok: TTFT 104.1s = 9849 tok/s | power avg 296 W, SM clock avg 1750 MHz (min 1545), temp max 88 C
+  512K depth 0.1: prompt   528902 tok  TTFT    42.6s  prefill    12419 tok/s  total   42.8s  HIT  '6305-OTTER'
+  512K depth 0.5: prompt   528902 tok  TTFT    43.7s  prefill    12107 tok/s  total   43.9s  HIT  '7468-ZEBRA'
+  512K depth 0.9: prompt   528904 tok  TTFT    40.5s  prefill    13055 tok/s  total   40.8s  HIT  '2186-ZEBRA'
+=== 2026-12-19 06:11:31 m5-0.3 draft KV bf16 :: SPEC_EXTRA="draft_sample_method":"probabilistic","kv_cache_dtype":"bfloat16"
+startup 70s; GPU KV cache size: 2,570,787 tokens
+smoke: PASS
+c= 1: 24 req, 10396 out tok,   50.1s, aggregate   207.7 tok/s, per-request decode  216.7 tok/s, median TTFT    48 ms, accept_len None
+c=1 acceptance (per 10s log): 2.10 1.92 1.91 1.85 1.99 
+c= 4: 24 req, 10247 out tok,   20.1s, aggregate   511.0 tok/s, per-request decode  137.4 tok/s, median TTFT    75 ms, accept_len None
+prefill: cold 32K:   16929 tok/s (1.9s) | cold 128K:   16041 tok/s (8.2s) | extend 8K@256K:    9840 tok/s (0.80s)

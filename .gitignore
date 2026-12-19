@@ -1,0 +1,5 @@
+/model/
+/recipe/
+/cache/
+.env
+__pycache__/

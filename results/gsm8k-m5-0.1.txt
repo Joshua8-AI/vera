@@ -1,0 +1,1 @@
+gsm8k n=400 effort=low: accuracy 0.9525 (381/400), 49643 tokens, 61s

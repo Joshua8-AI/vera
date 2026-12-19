@@ -1,0 +1,7 @@
+calibration: 13.51 tokens/line
+  256K depth 0.1: prompt   263619 tok  TTFT    18.1s  prefill    14562 tok/s  total   18.3s  HIT  '6305-OTTER'
+  256K depth 0.5: prompt   263619 tok  TTFT    18.4s  prefill    14303 tok/s  total   18.6s  HIT  '7468-ZEBRA'
+  256K depth 0.9: prompt   263617 tok  TTFT    17.2s  prefill    15308 tok/s  total   17.5s  HIT  '2186-ZEBRA'
+ 1000K depth 0.1: prompt  1034612 tok  TTFT   118.6s  prefill     8725 tok/s  total  119.0s  HIT  '6991-ZEBRA'
+ 1000K depth 0.5: prompt  1034612 tok  TTFT   111.4s  prefill     9287 tok/s  total  112.0s  HIT  '9313-OTTER'
+ 1000K depth 0.9: prompt  1034614 tok  TTFT   103.0s  prefill    10043 tok/s  total  103.8s  HIT  '1614-ZEBRA'

@@ -1,0 +1,129 @@
+diff -ru a/vllm/model_executor/layers/sparse_attn_indexer.py b/vllm/model_executor/layers/sparse_attn_indexer.py
+--- a/vllm/model_executor/layers/sparse_attn_indexer.py
++++ b/vllm/model_executor/layers/sparse_attn_indexer.py
+@@ -3,6 +3,7 @@
+ """Custom Sparse Attention Indexer layers."""
+ 
+ import math
++import os
+ from functools import partial
+ from typing import TYPE_CHECKING
+ 
+@@ -399,6 +400,46 @@
+         tl.store(dst_ptr + offs, vals.to(tl.float32), mask=mask)
+ 
+ 
++_M5_FUSED_TOPK_MIN_KEYS = int(
++    os.environ.get("VLLM_M5_FUSED_TOPK_MIN_KEYS", "393216") or 1 << 62
++)
++_M5_DRAFT_INDEXER = os.environ.get("VLLM_M5_DRAFT_INDEXER_LAYER", ".layers.40.")
++
++
++def _m5_is_draft_indexer(layer_name: str) -> bool:
++    """Mistral 5 Nano: the MTP draft layer (layer 40 after 40 target layers)."""
++    return bool(_M5_DRAFT_INDEXER) and _M5_DRAFT_INDEXER in str(layer_name)
++
++
++def _m5_draft_last_rows_topk(
++    q, k_quant, k_scale, weights, ks, ke, num_reqs, max_seqlen_k, topk_indices,
++    topk_tokens, topk_backend,
++) -> None:
++    """Rank only the last row of each request (rows of one request share ks)."""
++    from vllm.utils.deep_gemm import fp8_fp4_mqa_logits
++
++    n = ks.shape[0]
++    is_last = torch.ones(n, dtype=torch.bool, device=ks.device)
++    is_last[:-1] = ks[1:] != ks[:-1]
++    sel = torch.nonzero_static(is_last, size=num_reqs, fill_value=n - 1).squeeze(1)
++    topk_indices.fill_(-1)
++    topk_indices[:, 0] = ke - ks - 1
++    ks_s, ke_s = ks[sel], ke[sel]
++    logits = fp8_fp4_mqa_logits(
++        (q[sel], None), (k_quant, k_scale), weights[sel], ks_s, ke_s, max_seqlen_k
++    )
++    out = torch.full(
++        (num_reqs, topk_indices.shape[1]), -1, dtype=topk_indices.dtype,
++        device=topk_indices.device,
++    )
++    from vllm.model_executor.layers.indexer_topk import get_indexer_topk
++
++    get_indexer_topk(topk_backend).forward_prefill(
++        logits, None, ke_s - ks_s, out, topk_tokens
++    )
++    topk_indices[sel] = out
++
++
+ def as_fp32_logits(logits: torch.Tensor, row_ends: torch.Tensor) -> torch.Tensor:
+     """Upcast BF16 MQA logits for the FP32 top-k kernels.
+ 
+@@ -1041,7 +1082,69 @@
+                 # budget: split their rows (budget-planned chunks, the only ones
+                 # under pure DCP, are one window, so the merge below sees all
+                 # the rows).
+-                for sub in range(0, q_slice.shape[0], dense_rows):
++                # M5: the MTP draft layer samples only each request's last
++                # prefill row, so rank just those; other rows attend to
++                # themselves only (their outputs are never read).
++                draft_last_rows = (
++                    current_platform.is_cuda()
++                    and not use_fp4_cache
++                    and q_scale_slice is None
++                    and _m5_is_draft_indexer(k_cache_prefix)
++                    and q_slice.shape[0] > chunk.num_reqs
++                )
++                if draft_last_rows:
++                    _m5_draft_last_rows_topk(
++                        q_slice_cast,
++                        k_quant_cast,
++                        k_scale_cast,
++                        prefill_weights[row_start:row_end],
++                        cu_seqlen_ks,
++                        cu_seqlen_ke,
++                        chunk.num_reqs,
++                        chunk.max_seqlen_k,
++                        topk_indices,
++                        topk_tokens,
++                        topk_backend,
++                    )
++                    logits = q_slice.new_empty(
++                        (q_slice.shape[0], 0), dtype=torch.float32
++                    )
++                # M5: deep chunks rank with the fused SM120 logits + top-k
++                # (no materialized logits); see vllm/utils/fused_topk_sm120.py.
++                fused_m5 = (
++                    not draft_last_rows
++                    and current_platform.is_cuda()
++                    and current_platform.is_device_capability_family(120)
++                    and not use_fp4_cache
++                    and q_scale_slice is None
++                    and candidate_blocks is None
++                    and chunk.max_seqlen_k >= _M5_FUSED_TOPK_MIN_KEYS
++                )
++                if fused_m5:
++                    from vllm.utils import fused_topk_sm120, mqa_logits_sm120
++
++                    for sub in range(0, q_slice.shape[0], dense_rows):
++                        rows = slice(sub, min(sub + dense_rows, q_slice.shape[0]))
++                        tokens = slice(row_start + rows.start, row_start + rows.stop)
++                        fused_topk_sm120.fused_logits_topk_sm120(
++                            q_slice_cast[rows],
++                            k_quant_cast,
++                            k_scale_cast,
++                            prefill_weights[tokens],
++                            cu_seqlen_ks[rows],
++                            cu_seqlen_ke[rows],
++                            topk_tokens,
++                            topk_indices[rows],
++                            mqa_logits_sm120.REAL_HEADS or q_slice_cast.shape[1],
++                        )
++                    logits = q_slice.new_empty(
++                        (q_slice.shape[0], 0), dtype=torch.float32
++                    )
++                for sub in (
++                    ()
++                    if draft_last_rows or fused_m5
++                    else range(0, q_slice.shape[0], dense_rows)
++                ):
+                     if sub:
+                         # Startup reserves logits for one window at a time.
+                         del logits

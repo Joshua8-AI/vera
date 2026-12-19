@@ -1,0 +1,35 @@
+diff -ru a/vllm/models/mistral/mistral_large5/nvidia/indexer.py b/vllm/models/mistral/mistral_large5/nvidia/indexer.py
+--- a/vllm/models/mistral/mistral_large5/nvidia/indexer.py	2026-12-18 21:23:24.000000000 -0500
++++ b/vllm/models/mistral/mistral_large5/nvidia/indexer.py	2026-12-18 21:46:23.347187863 -0500
+@@ -589,6 +589,10 @@
+         self.n_heads_padded = (
+             _padded_indexer_num_heads(self.n_heads) if self.is_fp8 else self.n_heads
+         )
++        if self.is_fp8 and current_platform.is_device_capability_family(120):
++            from vllm.utils import mqa_logits_sm120
++
++            mqa_logits_sm120.REAL_HEADS = self.n_heads
+         self.q_amax_floor = float(
+             getattr(
+                 config,
+diff -ru a/vllm/utils/deep_gemm.py b/vllm/utils/deep_gemm.py
+--- a/vllm/utils/deep_gemm.py	2026-12-17 01:27:13.000000000 -0500
++++ b/vllm/utils/deep_gemm.py	2026-12-18 21:46:23.347058005 -0500
+@@ -775,6 +775,17 @@
+         zero, and the tail is not cleaned.
+ 
+     """
++    if (
++        q[1] is None
++        and logits_dtype == torch.float32
++        and current_platform.is_device_capability_family(120)
++    ):
++        from vllm.utils import mqa_logits_sm120
++
++        if mqa_logits_sm120.enabled():
++            return mqa_logits_sm120.fp8_mqa_logits_sm120(
++                q[0], kv, weights, cu_seqlen_ks, cu_seqlen_ke, max_seqlen_k
++            )
+     _lazy_init()
+     if _fp8_fp4_mqa_logits_impl is None:
+         return _missing()
