@@ -1,0 +1,15 @@
+Mistral 5 MTP: feed the shortcut MoE the pre-attention residual.
+Upstream: vllm-project/vllm#75718 (merged 2026-12-22). Drop this patch once the base nightly includes it.
+Draft layer only: outputs are unchanged, draft acceptance is higher.
+
+--- a/vllm/models/mistral/mistral_large5/nvidia/mtp.py
++++ b/vllm/models/mistral/mistral_large5/nvidia/mtp.py
+@@ -172,7 +172,7 @@
+         else:
+             normed_attn, residual = self.input_layernorm(hidden_states, residual)
+ 
+-        shortcut_in = residual if self.has_shortcut else None
++        shortcut_in = residual.clone() if self.has_shortcut else None
+         attn_out = self.self_attn(normed_attn)
+         normed_ffn, residual = self.post_attention_layernorm(attn_out, residual)
+ 

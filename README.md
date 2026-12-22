@@ -7,13 +7,13 @@ and docker compose.
 
 Vera is the twin sister of [Elena](https://github.com/Joshua8-AI/elena): same model, same weights,
 same card, vLLM instead of SGLang. We built her as a reference to measure Elena against, and tuned
-her as hard as the time allowed so the comparison is fair. This repository is version **0.3**.
+her as hard as the time allowed so the comparison is fair. This repository is version **0.5**.
 
 ## Credit
 
 Vera is **willyb23**'s vLLM recipe,
 [NemoChonk-Nano-95B-RTX-PRO-6000-vLLM](https://huggingface.co/willyb23/NemoChonk-Nano-95B-RTX-PRO-6000-vLLM),
-built unchanged, plus two small patches and different defaults. The recipe carries vLLM's
+built unchanged, plus a few small patches and different defaults. The recipe carries vLLM's
 Mistral 5 pull request, the b12x kernels from
 [local-inference-lab/flashinfer](https://github.com/local-inference-lab/flashinfer) and a set of
 SM120 fixes; it is what made vLLM run this model well on this card, and everything below sits on
@@ -22,7 +22,7 @@ top of it.
 ## What it does
 
 Measured 2026-12-18 and 19 on one RTX PRO 6000 **Max-Q** (300 W), 1,048,576-token context.
-`results/` holds the logs.
+`results/` holds the logs. The table is version 0.3; 0.5 decodes faster (see `0104` below).
 
 |                                     | recipe, 1M context | **Vera 0.3** | Elena 0.8 (SGLang) |
 |-------------------------------------|-------------------:|-------------:|-------------------:|
@@ -48,6 +48,15 @@ per step (about 1.9–2.0); Elena's single-request lead is time per step (about 
 | `0101` + `mqa_logits_sm120.py` | `VLLM_M5_SM120_TRITON_LOGITS` (1/0) | sparse-attention indexer scores at the real 4 heads with a Triton kernel, instead of 32 padded heads: 1,273 → 835 ms of GPU time per 8K chunk at 256K depth |
 | `0102`, draft rows | `VLLM_M5_DRAFT_INDEXER_LAYER` (empty = off) | the draft layer's indexer ranks keys only for each request's last row, the only row whose output is read: cold 1M prompt ~117 → ~112 s |
 | `0102` + `fused_topk_sm120.py` | `VLLM_M5_FUSED_TOPK_MIN_KEYS` | from 384K keys on, indexer scores and top-k are fused and exact (a block-max pass sets a threshold; only scores above it are kept): 16K chunk at 1M depth 3.44 → 2.82 s of GPU time, cold 1M prompt 108 → 104 s |
+| `0103` | `REASONING_END` (empty = off) | `thinking_token_budget` works. vLLM searched for `[THINK]` spelled out as text, but the model emits it as one control token, so budgets were ignored without an error |
+| `0104` | – | the MTP draft layer reads the residual from before attention, as the model does: 2.19 → 2.27 tokens per step and +5% decode at temperature 1.0 (4 requests) |
+
+`0104` is a backport of [vLLM #75718](https://github.com/vllm-project/vllm/pull/75718) by
+gitbisector; drop it once your base image includes that change. The problem `0103` fixes was reported
+in [#64309](https://github.com/vllm-project/vllm/issues/64309) and
+[#76169](https://github.com/vllm-project/vllm/issues/76169), and
+[#76178](https://github.com/vllm-project/vllm/pull/76178) is an open upstream fix that takes the same
+approach; drop `0103` once that or an equivalent lands.
 
 Defaults that differ from the recipe: 1M context; 16K prefill chunks with prefill CUDA graphs only
 up to 8K tokens (16K graphs cost 0.4M KV tokens); probabilistic draft sampling (+2.5% decode).
@@ -55,6 +64,28 @@ up to 8K tokens (16K graphs cost 0.4M KV tokens); probabilistic draft sampling (
 Tried and dropped: other top-k backends (no change), 3 MTP steps (slower), an unquantized draft
 head (same acceptance, slower), larger indexer logits budgets (no gain, −0.9M KV tokens), a BF16
 draft KV cache (no gain, −220K KV tokens).
+
+## Capping the model's thinking
+
+Mistral 5 Nano always reasons before it answers, and on long documents it can use up the whole
+output limit without answering. Send a budget with the request:
+
+```json
+{"model": "mistral5-nano", "messages": [...], "max_tokens": 16384, "thinking_token_budget": 1500}
+```
+
+At the cap, vLLM closes the reasoning with `Thinking time is over. Write the final answer now.` and
+the model answers. Without a budget nothing changes. Measured 2026-12-21, one run per setting
+(`results/thinking-budget-20261221.md`):
+
+- 32 review questions on 24K–69K-word documents, no budget: 17 used all 16,384 tokens and gave no answer.
+  With a budget of 1,500 or 3,000: 48 of 48 answered.
+- A tight budget costs accuracy. On 80 hard MATH-500 questions: 65 correct at 150 tokens against 80
+  with no budget (low effort); 75 at 1,024 against 79 (high effort).
+- Keep `max_tokens` as well. Now and then the model goes on reasoning in the visible answer.
+
+To check a server, send a hard question with a budget of 64 and read
+`usage.completion_tokens_details.reasoning_tokens`: 77 means it works (64 plus the closing sentence).
 
 ## Run it
 

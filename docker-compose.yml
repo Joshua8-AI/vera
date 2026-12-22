@@ -5,7 +5,7 @@
 services:
   vera:
     build: {context: ./build, dockerfile: Dockerfile}
-    image: vera:${TAG:-0.3}
+    image: vera:${TAG:-0.5}
     container_name: vera
     user: "${UID_GID:-1000:1000}"
     runtime: nvidia
@@ -42,6 +42,8 @@ services:
       EXTRA_ARGS: ${EXTRA_ARGS:-}
       SPEC_EXTRA: ${SPEC_EXTRA-"draft_sample_method":"probabilistic"}
       DRAFT_HEAD_Q: ${DRAFT_HEAD_Q-nvfp4}
+      # Text forced when a request's thinking_token_budget runs out (README.md). Empty = budgets off.
+      REASONING_END: ${REASONING_END-\nThinking time is over. Write the final answer now.[/THINK]}
     volumes:
       - ${MODEL_DIR:-./model}:/model:ro
       - ./cache:/cache

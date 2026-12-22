@@ -1,0 +1,62 @@
+--- a/vllm/config/reasoning.py
++++ b/vllm/config/reasoning.py
+@@ -1,6 +1,7 @@
+ # SPDX-License-Identifier: Apache-2.0
+ # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+ 
++import re
+ from dataclasses import field
+ 
+ from vllm.config.model import ModelConfig
+@@ -101,14 +102,14 @@
+             # If we don't have valid strings to tokenize,
+             # we can't initialize the token IDs.
+             return
+-        self._reasoning_start_token_ids = tokenizer.encode(
+-            reasoning_start_str, add_special_tokens=False
++        self._reasoning_start_token_ids = _encode_reasoning_str(
++            tokenizer, reasoning_start_str
+         )
+-        self._reasoning_end_token_ids = tokenizer.encode(
+-            reasoning_end_str, add_special_tokens=False
++        self._reasoning_end_token_ids = _encode_reasoning_str(
++            tokenizer, reasoning_end_str
+         )
+-        self._natural_reasoning_end_token_ids = tokenizer.encode(
+-            natural_reasoning_end_str, add_special_tokens=False
++        self._natural_reasoning_end_token_ids = _encode_reasoning_str(
++            tokenizer, natural_reasoning_end_str
+         )
+ 
+         if (
+@@ -123,3 +124,30 @@
+                 "Ensure the strings are valid tokens in the model's vocabulary."
+             )
+         self._enabled = True
++
++
++# LOCAL (mistral5): Mistral's tokenizer encodes the text "[THINK]" as plain pieces
++# ("[", "TH", "INK", "]"), not as the control token the model emits, so a reasoning
++# config written as strings never matched and thinking_token_budget did nothing.
++# Bracketed names that are control tokens of a mistral-common tokenizer are encoded
++# as those tokens; all other text is encoded as before.
++_CONTROL_NAME_RE = re.compile(r"(\[/?[A-Z_]+\])")
++
++
++def _encode_reasoning_str(tokenizer, text: str) -> list[int]:
++    inner = getattr(tokenizer, "tokenizer", None)
++    get_control = getattr(inner, "get_control_token", None)
++    if get_control is None or not _CONTROL_NAME_RE.search(text or ""):
++        return tokenizer.encode(text, add_special_tokens=False)
++    ids: list[int] = []
++    for part in _CONTROL_NAME_RE.split(text):
++        if not part:
++            continue
++        if _CONTROL_NAME_RE.fullmatch(part):
++            try:
++                ids.append(int(get_control(part)))
++                continue
++            except Exception:
++                pass
++        ids.extend(tokenizer.encode(part, add_special_tokens=False))
++    return ids

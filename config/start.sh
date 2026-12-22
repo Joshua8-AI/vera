@@ -13,6 +13,10 @@ args=(/model --served-model-name=mistral5-nano --tokenizer-mode=mistral --config
   "--speculative-config={\"method\":\"mtp\",\"num_speculative_tokens\":${MTP_STEPS:-2}${DRAFT_HEAD_Q+,\"draft_lm_head_quantization\":\"$DRAFT_HEAD_Q\"}${SPEC_EXTRA:+,$SPEC_EXTRA}}")
 [ -n "${TOPK_BACKEND:-}" ] && args+=(--sparse-indexer-topk-backend="$TOPK_BACKEND")
 [ -n "${PROFILE_DIR:-}" ] && args+=("--profiler-config={\"profiler\":\"torch\",\"torch_profiler_dir\":\"$PROFILE_DIR\",\"torch_profiler_with_stack\":false}")
+# Thinking budget: a request caps its reasoning with "thinking_token_budget"; at the cap vLLM forces
+# this text and the model writes its answer. Needs patch 0103. Empty = off.
+REASONING_END=${REASONING_END-'\nThinking time is over. Write the final answer now.[/THINK]'}
+[ -n "$REASONING_END" ] && args+=("--reasoning-config={\"reasoning_start_str\":\"[THINK]\",\"reasoning_end_str\":\"$REASONING_END\"}")
 # shellcheck disable=SC2206
 args+=(${EXTRA_ARGS:-})
 echo "vllm serve ${args[*]}"
